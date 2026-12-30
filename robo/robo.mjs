@@ -1,7 +1,7 @@
 /* Robô de promoções. Roda no GitHub Actions, uma vez por dia, e grava ofertas.json no ramo "ofertas".
    Lê só preço público, respeita o robots.txt de cada loja, se identifica e espera entre um pedido e outro.
    Não usa Firebase e não conhece os custos da loja: a comparação é feita no aplicativo. */
-import fs from'node:fs';
+import fs from'node:fs';import{LOJAS}from'../confianca.mjs';
 const UA='Mozilla/5.0 (compatible; PapucaiaPrecos/1.0; +https://borrachariapapucaia.github.io/borracharia-papucaia/)';
 const CFG=process.env.PROMOS??'https://papucaia-notas.borracharia-papucaia.workers.dev/promos',SAIDA=process.env.SAIDA||'ofertas.json',ESPERA=+(process.env.ESPERA||1500),CEP0='28691207';
 const dorme=t=>new Promise(f=>setTimeout(f,t));
@@ -130,9 +130,17 @@ async function ronda(l,itens,cep,R){
       const pega=[...new Set([...os.filter(o=>o.m).slice(0,2),...os.slice(0,3)])];if(!pega.length)continue;const qt=pn&&!camara(t)&&pega[0].q===1?2:1;let fr=[];
       if(D.frete)try{fr=await D.frete(l,pega,cep,qt)}catch(e){if(l.fim)throw e}
       for(const[k,o]of pega.entries()){const f=fr[k];if(f?.nao)continue;const p=f?.p||o.p;(R[t]??=[]).push({l:l.nome,n:o.n.slice(0,110),p:Math.round(p*100),q:o.q,u:o.u,...(f?{f:Math.round(f.f*100),fq:f.q,d:f.d}:{}),...(o.m!=null?{m:+o.m}:{}),...(o.c===false?{c:0}:{})});st.achou++;if(f)st.frete++}}
-    if(!st.ok)st.msg=l.erros?'não respondeu direito':'sem itens deste tipo';else if(!st.achou)st.msg='nada parecido com os produtos';
+    if(!st.ok&&!l.erros){st.ok=1;st.msg='nenhum produto deste tipo no estoque'}else if(!st.ok)st.msg='não respondeu direito';else if(!st.achou)st.msg='nada parecido com os produtos';
   }catch(e){st.msg=l.fim||e.message||'não abriu';if(!st.achou)st.ok=0}
   return st;
+}
+/* CNPJ de cada loja, uma vez por mês, na base da Receita publicada pela BrasilAPI */
+async function cnpjs(v={}){
+  const r={},hj=new Date().toISOString().slice(0,10);let falhas=0;
+  for(const[n,{c}]of Object.entries(LOJAS)){if(!c)continue;const a=v[n];if(a&&Date.now()-Date.parse(a.em)<30*864e5){r[n]=a;continue}
+    if(falhas<3)try{await dorme(4000);const x=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+c,{headers:{'user-agent':UA},signal:AbortSignal.timeout(20000)});if(!x.ok)throw 0;const j=await x.json();if(!j.descricao_situacao_cadastral)throw 0;r[n]={s:String(j.descricao_situacao_cadastral).toUpperCase(),em:hj};continue}catch{falhas++}
+    if(a)r[n]=a}
+  return r;
 }
 async function roda(){
   let c={};try{const r=await fetch(CFG,{signal:AbortSignal.timeout(20000)});if(r.ok)c=await r.json()}catch{}
@@ -140,10 +148,11 @@ async function roda(){
   const lojas=[...base.filter(l=>!fora.has(l.n)),...(c.lojas||[]).slice(0,15).map(l=>({n:String(l.n).slice(0,40),u:l.u,dono:1}))].flatMap(l=>{try{const x=new Loja(l);x.nome=l.n;return x.o.startsWith('https:')?[x]:[]}catch{return[]}});
   const itens=(c.itens?.length?c.itens:PADRAO).map(String).slice(0,60),cep=/^\d{8}$/.test(c.cep||'')?c.cep:CEP0,R={},marcaC=JSON.stringify([itens,[...fora],c.lojas||[],cep]);
   if(process.env.SO_SE_MUDOU&&fs.existsSync(SAIDA)){const v=JSON.parse(fs.readFileSync(SAIDA,'utf8'));if(v.cfg===resumo(marcaC)&&Date.now()-Date.parse(v.em)<20*36e5){console.log('Nada mudou desde a última ronda.');return}}
-  const st=await Promise.all(lojas.map(l=>ronda(l,itens,cep,R)));
+  let ant={};try{ant=JSON.parse(fs.readFileSync(SAIDA,'utf8')).cnpj||{}}catch{}
+  const[cn,...st]=await Promise.all([cnpjs(ant),...lojas.map(l=>ronda(l,itens,cep,R))]);
   for(const[k,s]of st.entries()){s.n=lojas[k].nome;s.c=lojas[k].n;s.t=lojas[k].t;s.dono=lojas[k].dono}
   for(const t in R)R[t]=R[t].sort((a,b)=>tot(a)-tot(b)).filter((o,i,v)=>i<8||(o.m&&v.slice(0,i).filter(x=>x.m).length<3));
-  fs.writeFileSync(SAIDA,JSON.stringify({em:new Date().toISOString(),cep,cfg:resumo(marcaC),lojas:st,itens:R}));
+  fs.writeFileSync(SAIDA,JSON.stringify({em:new Date().toISOString(),cep,cfg:resumo(marcaC),lojas:st,cnpj:cn,itens:R}));
   for(const s of st)console.log((s.ok?'ok  ':'fora'),s.n.padEnd(28),s.t||'-',s.c+' consultas,',s.achou+' ofertas,',s.frete+' com frete',s.msg);
 }
 const tot=o=>o.p/o.q+(o.f||0)/((o.fq||1)*o.q),resumo=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};

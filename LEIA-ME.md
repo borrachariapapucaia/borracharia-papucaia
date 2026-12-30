@@ -159,3 +159,5 @@ O funcionário também vê as promoções, com o custo, e toca em **Avisar o don
 - A lista do que procurar fica na Cloudflare, no KV `promos`. É pública e só tem nomes de produtos e lojas, sem custo nem estoque.
 - Tipos de loja: `vtex`, `tray`, `woo`, `shopify` e `pagina`. Em `pagina`, o endereço pode ter `{largura}`, `{perfil}`, `{aro}`, `{medida}` ou `{busca}`.
 - Para rodar na hora: Actions, Promoções, Run workflow. O GitHub pode desligar o agendamento se o repositório ficar 60 dias sem atividade; religue no mesmo lugar.
+- `confianca.mjs` guarda a confiança de cada loja, com o motivo e a data da checagem. O robô confere o CNPJ uma vez por mês na BrasilAPI. As notas do Reclame Aqui são atualizadas à mão, porque ele recusa leitura automática. Lojas com Atenção ou Cautela não geram aviso no Início nem no celular.
+- Lojas que não aceitam robô (`SEM_ROBO`, ou as que o robô descobre) ficam em **Conferir à mão**. Em **Anotar preço**, o dono lança o preço visto ou recebido, que aparece por 30 dias e avisa por 7. Fica em `promo.notas`, na configuração: uma anotação gasta duas gravações.
