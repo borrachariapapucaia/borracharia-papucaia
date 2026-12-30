@@ -131,7 +131,9 @@ Se a mudança for de um mês já declarado, avise o contador.
 
 ## Relatórios do contador
 
-Em Relatórios há dois arquivos em Excel. O **Pacote completo** tem todas as vendas, com a forma de pagamento, uma linha por item e o resumo por forma: é a base da declaração. O **Pacote completo (apenas Cartão)** é parcial e serve para conferir com o extrato da maquininha. O aviso no alto de cada aba e o total de todas as vendas devem ser mantidos.
+Em Relatórios há dois arquivos em Excel. O **Pacote completo** tem todas as vendas, com a forma de pagamento, uma linha por item e o resumo por forma: é a base da declaração. O **Pacote completo (apenas Cartão)** traz somente os recebimentos no cartão e serve para conferir com o extrato da maquininha. A linha no alto de cada aba, com o total de todas as vendas, deve ser mantida.
+
+A aba **Imposto por item** divide o DAS estimado entre produtos e serviços, conforme anexo, ICMS retido e PIS e Cofins. Traz também a sobra e o preço mínimo que cobre custo e imposto.
 
 Venda paga de dois jeitos é dividida entre os itens na proporção do valor. As taxas usam os percentuais de Ajustes.
 
