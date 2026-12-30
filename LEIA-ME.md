@@ -129,6 +129,12 @@ Se a mudança for de um mês já declarado, avise o contador.
 - Folha de pagamento é para conferência: eSocial, férias e rescisão ficam com o contador.
 - As tabelas do Simples valem até 2028. Até fevereiro de 2027 seguem as regras de 2026 (Resolução CGSN 200/2026). A do INSS é atualizada em Equipe.
 
+## Relatórios do contador
+
+Em Relatórios há dois arquivos em Excel. O **Pacote completo** tem todas as vendas, com a forma de pagamento, uma linha por item e o resumo por forma: é a base da declaração. O **Pacote completo (apenas Cartão)** é parcial e serve para conferir com o extrato da maquininha. O aviso no alto de cada aba e o total de todas as vendas devem ser mantidos.
+
+Venda paga de dois jeitos é dividida entre os itens na proporção do valor. As taxas usam os percentuais de Ajustes.
+
 ## Código de barras e fotos
 
 O botão **Ler código** aparece em Atender e em Estoque, e **Ler com a câmera** no cadastro do produto. No Android usa o leitor do próprio navegador; nos outros aparelhos, o da pasta `leitor`, baixado no primeiro uso.

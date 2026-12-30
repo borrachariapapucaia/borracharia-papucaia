@@ -280,21 +280,44 @@ const lin=(a,b,x='')=>`<div><span>${a}${x?`<span class="soft sm" style="display:
 V.relatorios=()=>{const m=S.mes;if(!carregado(m))return`<main class="wrap stk"><div class="row sp"><h2>Relatórios</h2>${seletorMes()}</div><section class="card"><p>Buscando os atendimentos deste mês…</p></section></main>`;const r=resultado(m),a=r.a,d=a.d,ano=m.slice(0,4),ms=[...Array(12)].map((_,i)=>ano+'-'+String(i+1).padStart(2,'0')),rs=ms.map(recMes),mx=Math.max(...rs,1),top={};
 for(const o of a.f.l)for(const i of o.itens){const x=top[i.t+i.id+i.nome]??={n:i.nome,q:0,v:0,l:0};x.q+=i.q;x.v+=i.q*i.preco;x.l+=i.q*(i.preco-(i.custo||0)-sum(i.consumo||[],c=>c.q*(c.custo||0)))}
 const tp=Object.values(top).sort((x,y)=>y.l-x.l).slice(0,8);
-return`<main class="wrap stk"><div class="row sp"><h2>Relatórios</h2>${seletorMes()}</div><section class="card figs"><div>Faturamento<b class="num">${R(a.f.t)}</b></div><div>Imposto do mês<b class="num">${d?R(d.total):'—'}</b></div><div>Lucro do mês<b class="num ${r.l<0?'red':''}">${R(r.l)}</b></div><div style="align-self:center"><button type="button" class="pri" data-act="pacote">Baixar pacote do contador</button></div></section>
+return`<main class="wrap stk"><div class="row sp"><h2>Relatórios</h2>${seletorMes()}</div><section class="card figs"><div>Faturamento<b class="num">${R(a.f.t)}</b></div><div>Imposto do mês<b class="num">${d?R(d.total):'—'}</b></div><div>Lucro do mês<b class="num ${r.l<0?'red':''}">${R(r.l)}</b></div></section><section class="card stk" style="gap:10px"><h3>Relatórios do contador</h3><div class="row"><button type="button" class="pri" data-act="pacote">Pacote completo</button><button type="button" data-act="pacote" data-k="cartao">Pacote completo (apenas Cartão)</button></div><p class="sm soft">Para declarar, use sempre o <b>Pacote completo</b>. O de cartão é parcial e serve só para conferir com a maquininha.</p></section>
 <div class="cols"><div class="stk"><section class="card"><h3>Resultado do mês</h3><div class="list" style="margin-top:6px">${lin('Serviços',R(a.s))}${lin('Pneus e produtos',R(a.f.p))}${a.dv?lin('Devoluções de clientes','−'+R(a.dv)):''}${lin('Custo do que foi vendido','−'+R(r.c))}${lin('Taxas de cartão','−'+R(r.tx))}${lin('Imposto estimado','−'+R(r.im))}${Object.entries(r.g).map(([k,v])=>lin(h(k),'−'+R(v))).join('')}${lin('<b>Lucro</b>',R(r.l))}</div></section>
+<section class="card"><h3>Formas de pagamento</h3><div class="list" style="margin-top:6px">${resumoFormas(m).filter(([,x])=>x.n).map(([k,x])=>lin(k,R(x.s+x.p),`${x.n} venda${x.n>1?'s':''} · serviços ${R(x.s)} · produtos ${R(x.p)}`)).join('')||nada('Sem vendas neste mês.')}</div></section>
 <section class="card"><h3>O que mais deu lucro</h3><div class="list" style="margin-top:6px">${tp.map(x=>lin(`<b>${h(x.n)}</b>`,R(x.l),`${qf(x.q)} no mês · vendeu ${R(x.v)}`)).join('')||nada('Sem vendas neste mês.')}</div></section>
 <section class="card"><h3>Faturamento de ${ano}</h3><p><b class="tot num">${R(sum(rs,x=>x))}</b></p>${ms.map((x,i)=>rs[i]?`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><span style="width:34px">${mesN(x).slice(0,3)}</span><div style="flex:1"><div style="height:20px;border-radius:3px;background:${x===m?'var(--redbg)':'var(--ink)'};width:${rs[i]/mx*100}%"></div></div><span class="num sm" style="width:104px;text-align:right">${R(rs[i])}</span></div>`:'').join('')}</section></div>
 <div class="stk"><section class="card"><div class="row sp"><h3>Simples Nacional</h3><button type="button" data-act="simular">Simular</button></div>${m<'2027'?'<p class="red sm">Mês anterior a 2027: conta só de teste.</p>':antes(m)?'<p class="sm soft">Até fevereiro de 2027 valem as regras de 2026. CBS e IBS começam em março.</p>':m>'2028-12'?'<p class="red sm">As tabelas mudam em 2029. Atualize o sistema antes de usar esta conta.</p>':''}<div class="list" style="margin-top:6px">${lin('Serviços, Anexo III',R(a.s),d?'alíquota efetiva '+pct(d.es):'')}${lin('Produtos sem ICMS retido, Anexo I',R(a.p),d?'alíquota efetiva '+pct(d.ep):'')}${lin('Produtos com ICMS retido, Anexo I',R(a.st),'mesma alíquota, sem a parte do ICMS')}${antes(m)&&a.mo?lin('Pneus novos e câmaras no mês',R(a.mo),'sem PIS e Cofins, já pagos na fábrica'):''}${lin('Receita dos 12 meses de cálculo',R(a.r.v),a.r.ini?'início de atividade':mesN(a.r.de)+' a '+mesN(a.r.ate))}${d?TRIB(m).map((t,i)=>d.t[i]?lin(t,R(d.t[i])):'').join('')+lin('<b>Total estimado do DAS</b>',R(d.total),'vence em '+dt(vencMes(mesMais(m,1),20))+' ou no próximo dia útil'):nada('Acima de R$ 1,8 milhão em 12 meses, peça a conta ao contador.')}</div>${a.sobra?`<p class="red sm">As devoluções passaram das vendas de produtos em ${R(a.sobra)}. Peça ao contador para abater esse valor no mês seguinte.</p>`:''}${a.r.vaz?'<p class="red sm">Há meses sem faturamento na conta dos 12 meses. Preencha em Ajustes.</p>':''}<p class="src" style="margin-top:10px">Conferência, não substitui o PGDAS-D do contador. Fontes: <a target="_blank" rel="noopener" href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm">Lei Complementar 214/2025, Anexo XIX</a>, <a target="_blank" rel="noopener" href="https://www8.receita.fazenda.gov.br/simplesnacional/arquivos/manual/perguntaosn.pdf">Perguntas e Respostas do Simples, Receita Federal</a>, <a target="_blank" rel="noopener" href="https://www.in.gov.br/web/dou/-/resolucao-cgsn-n-200-de-28-de-dezembro-de-2026-753087811">Resolução CGSN 200/2026</a> e <a target="_blank" rel="noopener" href="https://www.planalto.gov.br/ccivil_03/leis/2002/l10485.htm">Lei 10.485/2002, art. 5º</a>. Consulta em 29/12/2026.</p></section>
 <section class="card"><h3>Calendário da empresa</h3><div class="list" style="margin-top:6px">${lin('DAS e declaração do mês (PGDAS-D)','dia 20')}${lin('Folha no eSocial, se houver equipe','dia 15')}${lin('Informações anuais do Simples, com o contador','31 de março')}${lin('Contagem do estoque para o inventário','31 de dezembro')}</div></section></div></div></main>`};
 /* estoque numa data: parte do que há hoje e desfaz o que aconteceu depois */
 const estEm=(id,d)=>Math.round((est(id)-sum(L('compras').filter(c=>(c.ent||c.dia)>d),c=>sum(c.itens.filter(i=>i.id===id),i=>i.q))-sum(L('ajustes').filter(a=>a.pid===id&&a.dia>d),a=>a.q)-sum(devs().filter(x=>x.dia>d),x=>(x.tipo==='c'?1:-1)*sum(x.itens.filter(i=>i.id===id),i=>i.q))+sum(idx().feitas.filter(o=>o.dia>d),o=>sum(o.itens,i=>(i.t==='p'&&i.id===id?i.q:0)+sum((i.consumo||[]).filter(c=>c.id===id),c=>c.q*i.q))))*1000)/1000;
+/* formas de pagamento: o que entrou em cada uma, o abatido por devolução e o que falta. A soma é sempre o total da venda */
+const CART=['Débito','Crédito'],ABAT='Abatido por devolução',AREC='A receber',COLF=[...FORMAS,ABAT,AREC];
+const porForma=(o,qual)=>{const f={};for(const p of o.pags||[]){const k=p.dv?ABAT:qual&&!qual(p)?'Outras':p.forma||'Outras';f[k]=(f[k]||0)+p.valor}const d=total(o)-pago(o);if(d)f[AREC]=d;return f};
+const txtForma=o=>Object.entries(porForma(o)).map(([k,v])=>k+' '+(v/100).toFixed(2).replace('.',',')).join(' + ');
+/* cada item com o desconto já dividido e a parte de cada forma. Venda paga de dois jeitos divide na proporção do valor */
+function itensForma(o,qual){
+  const f=porForma(o,qual),ks=Object.keys(f),l=[];let rt=total(o);
+  for(const t of['s','p']){const its=o.itens.filter(i=>i.t===t),b=its.map(i=>Math.round(i.q*i.preco));let resto=parte(o,t),pb=sum(b,x=>x);
+    its.forEach((i,k)=>{const v=k===its.length-1?resto:pb?Math.round(resto*b[k]/pb):0;resto-=v;pb-=b[k];l.push({i,t,b:b[k],v})})}
+  for(const x of l){let falta=x.v;x.f={};ks.forEach((k,j)=>{const v=j===ks.length-1?falta:rt?Math.round(f[k]*x.v/rt):0;x.f[k]=v;falta-=v});for(const k of ks)f[k]-=x.f[k];rt-=x.v}
+  return l;
+}
+/* resumo do mês: vendas do mês por forma, e o que de fato entrou no mês (inclui fiado antigo) */
+function resumoFormas(m){
+  const[a,z]=faixaMes(m),r={};for(const k of[...COLF,'Outras'])r[k]={n:0,s:0,p:0,e:0};
+  for(const o of fat(a,z).l){for(const k in porForma(o))r[k].n++;for(const x of itensForma(o))for(const k in x.f)r[k][x.t]+=x.f[k]}
+  for(const v of movs(a,z))if(v.os)(r[v.forma]||r.Outras).e+=v.v;
+  return Object.entries(r).filter(([,x])=>x.n||x.e);
+}
+const cartoes=m=>{const[a,z]=faixaMes(m);return idx().feitas.flatMap(o=>(o.pags||[]).filter(p=>!p.dv&&CART.includes(p.forma)&&p.dia>=a&&p.dia<=z).map(p=>({o,p}))).sort((x,y)=>x.p.dia===y.p.dia?x.o.concluida-y.o.concluida:x.p.dia<y.p.dia?-1:1)};
 /* pacote do contador: um Excel com as bases dos livros da Resolução CGSN 140/2018, art. 63 */
 function planilhas(m){
-  const[a,z]=faixaMes(m),n=c=>Math.round(c)/100,x=apura(m),r=resultado(m),fe=x.f.l.slice().sort((p,q)=>p.concluida-q.concluida);let sal=0;
+  const[a,z]=faixaMes(m),n=c=>Math.round(c)/100,x=apura(m),r=resultado(m),fe=x.f.l.slice().sort((p,q)=>p.concluida-q.concluida),rf=resumoFormas(m);let sal=0;
   const nt=(o,t)=>temTipo(o,t)?o.notas?.[t]?(o.notas[t].num||'')+' '+situ(o.notas[t]):'pendente':'';
   return{
     Resumo:[['Empresa',cfg().nome||''],['CNPJ',cfg().cnpj||''],['Mês',mesN(m)],[],['Receita de serviços (Anexo III)',n(x.s)],['Receita de produtos sem ST (Anexo I)',n(x.p)],['Receita de produtos com ICMS-ST (Anexo I)',n(x.st)],['Pneus novos e câmaras (sem PIS e Cofins até fev/2027)',n(antes(m)?x.mo:0)],['Devoluções de clientes no mês',n(x.dv)],['Receita total (competência)',n(x.f.t)],['RBT12 considerada',n(x.r.v)],['DAS estimado',x.d?n(x.d.total):'fora do cálculo'],[],['Custo do vendido',n(r.c)],['Taxas de cartão',n(r.tx)],...Object.entries(r.g).map(([k,v])=>[k,n(v)]),['Lucro estimado',n(r.l)]],
-    'Vendas':[['Data','Nº','Cliente','CPF/CNPJ','Placa','Itens','Serviços','Produtos','Total','Recebido','A receber','NFS-e','NFC-e'],...fe.map(o=>[dt(o.dia),o.n,o.cliente,o.doc,o.placa,o.itens.map(i=>qf(i.q)+'x '+i.nome).join(' | '),n(parte(o,'s')),n(parte(o,'p')),n(total(o)),n(pago(o)),n(falta(o)),nt(o,'s'),nt(o,'p')])],
+    'Vendas':[['Data','Nº','Cliente','CPF/CNPJ','Placa','Itens','Serviços','Produtos','Total','Recebido','A receber','NFS-e','NFC-e','Forma de pagamento'],...fe.map(o=>[dt(o.dia),o.n,o.cliente,o.doc,o.placa,o.itens.map(i=>qf(i.q)+'x '+i.nome).join(' | '),n(parte(o,'s')),n(parte(o,'p')),n(total(o)),n(pago(o)),n(falta(o)),nt(o,'s'),nt(o,'p'),txtForma(o)])],
+    'Itens vendidos':[['Data','Nº','Cliente','Tipo','Item','Qtd','Preço unit.','Desconto','Valor',...COLF,'Nota'],...fe.flatMap(o=>itensForma(o).map(x=>[dt(o.dia),o.n,o.cliente||'',x.t==='s'?'Serviço':'Produto',x.i.nome,x.i.q,n(x.i.preco),n(x.b-x.v),n(x.v),...COLF.map(k=>x.f[k]?n(x.f[k]):''),nt(o,x.t)]))],
+    'Formas de pagamento':[['Forma','Vendas do mês','Serviços','Produtos','Total vendido no mês','Entrou no mês (com fiado antigo)'],...rf.map(([k,x])=>[k,x.n,n(x.s),n(x.p),n(x.s+x.p),n(x.e)]),['Total','',n(sum(rf,x=>x[1].s)),n(sum(rf,x=>x[1].p)),n(sum(rf,x=>x[1].s+x[1].p)),n(sum(rf,x=>x[1].e))]],
     'Serviços prestados':[['Data','NFS-e','Tomador','CPF/CNPJ','Serviço','Código','Valor'],...fe.filter(o=>temTipo(o,'s')).map(o=>[dt(o.dia),nt(o,'s'),o.cliente,o.doc,o.itens.filter(i=>i.t==='s').map(i=>i.nome).join(' | '),[...new Set(o.itens.map(i=>D.servicos[i.id]?.ctn).filter(Boolean))].join(', '),n(parte(o,'s'))])],
     'Notas emitidas':[['Data','Tipo','Número','Situação','Valor','Chave'],...fe.flatMap(o=>['s','p'].filter(t=>o.notas?.[t]?.chave).map(t=>[dt(o.notas[t].dia),t==='s'?'NFS-e':'NFC-e',o.notas[t].num,situ(o.notas[t])+(o.notas[t].teste?' (teste)':''),n(parte(o,t)),o.notas[t].chave])),...devs('',m).filter(d=>d.nota?.chave).map(d=>[dt(d.nota.dia),'NF-e de devolução',d.nota.num,situ(d.nota)+(d.nota.teste?' (teste)':''),n(d.valor),d.nota.chave])],
     'Devoluções':[['Data','Tipo','Nota de origem','Cliente ou fornecedor','Itens','Motivo','Valor','NF-e'],...devs('',m).map(d=>[dt(d.dia),d.tipo==='c'?'Cliente devolveu':'Devolvido ao fornecedor',d.num||'',d.quem||'',d.itens.map(i=>qf(i.q)+'x '+i.nome).join(' | '),d.motivo,n(d.valor),d.nota?.num?d.nota.num+' '+situ(d.nota):'pendente'])],
@@ -310,12 +333,24 @@ function planilhas(m){
     'Ano':[['Mês','Receita'],...[...Array(12)].map((_,i)=>m.slice(0,4)+'-'+String(i+1).padStart(2,'0')).map(k=>[mesN(k),n(recMes(k))])]
   };
 }
-async function pacote(){
-  await carregaDesde(S.mes);
+/* só os recebimentos no cartão, para bater com o extrato da operadora. É parcial e diz isso em toda aba: o imposto é sobre todas as vendas */
+function planilhasCartao(m){
+  const n=c=>Math.round(c)/100,l=cartoes(m),tudo=fat(...faixaMes(m)).t,so=c=>l.filter(x=>x.p.forma===c),nt=(o,t)=>temTipo(o,t)?o.notas?.[t]?(o.notas[t].num||'')+' '+situ(o.notas[t]):'pendente':'';
+  const av=['RELATÓRIO PARCIAL, SÓ CARTÃO. Para conferir com a maquininha. Não usar para declarar: o imposto é calculado sobre todas as vendas, no Pacote completo.'];
+  const li=(k,a)=>[k,a.length,n(sum(a,x=>x.p.valor)),n(sum(a,x=>x.p.taxa||0)),n(sum(a,x=>x.p.valor-(x.p.taxa||0)))],os=[...new Set(l.map(x=>x.o))],doMes=p=>CART.includes(p.forma)&&p.dia.slice(0,7)===m;
+  return{
+    Resumo:[av,[],['Empresa',cfg().nome||''],['CNPJ',cfg().cnpj||''],['Mês',mesN(m)],[],['Cartão','Recebimentos','Bruto','Taxa prevista','Líquido previsto'],...CART.map(c=>li(c,so(c))),li('Total no cartão',l),[],['Total de vendas do mês, em todas as formas de pagamento','',n(tudo)],['Recebido no cartão de vendas de outros meses','',n(sum(l.filter(x=>x.o.dia.slice(0,7)!==m),x=>x.p.valor))]],
+    'Recebimentos no cartão':[av,['Data','Nº da venda','Data da venda','Cliente','Placa','Itens','Cartão','Bruto','Taxa prevista','Líquido previsto','Total da venda','Todas as formas da venda','NFS-e','NFC-e'],...l.map(({o,p})=>[dt(p.dia),o.n,dt(o.dia),o.cliente||'',o.placa||'',o.itens.map(i=>qf(i.q)+'x '+i.nome).join(' | '),p.forma,n(p.valor),n(p.taxa||0),n(p.valor-(p.taxa||0)),n(total(o)),txtForma(o),nt(o,'s'),nt(o,'p')])],
+    'Itens pagos no cartão':[av,['Data da venda','Nº da venda','Tipo','Item','Qtd','Valor do item','Débito','Crédito','Pago de outra forma ou a receber'],...os.flatMap(o=>itensForma(o,doMes).map(x=>[dt(o.dia),o.n,x.t==='s'?'Serviço':'Produto',x.i.nome,x.i.q,n(x.v),n(x.f['Débito']||0),n(x.f['Crédito']||0),n(x.v-(x.f['Débito']||0)-(x.f['Crédito']||0))]))]
+  };
+}
+/* k 'cartao' baixa a conferência; sem k, o pacote completo. Abre 3 meses antes para achar fiado antigo pago agora */
+async function pacote(k){
+  const m=S.mes,ini=mesMais(m,-3),de=cfg().inicio;await carregaDesde(de&&de>ini&&de<=m?de:ini);
   if(!window.XLSX)await new Promise((f,e)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=f;s.onerror=e;document.head.append(s)});
   const w=XLSX.utils.book_new();
-  for(const[k,v]of Object.entries(planilhas(S.mes))){const t=XLSX.utils.aoa_to_sheet(v),W=[];for(const l of v)l.forEach((c,i)=>W[i]=Math.min(48,Math.max(W[i]||9,String(c??'').length+2)));t['!cols']=W.map(wch=>({wch}));for(const c in t)if(t[c].t==='n'&&!Number.isInteger(t[c].v))t[c].z='#,##0.00';XLSX.utils.book_append_sheet(w,t,k)}
-  await baixar('contador-'+S.mes+'.xlsx',XLSX.write(w,{bookType:'xlsx',type:'array'}));
+  for(const[a,v]of Object.entries((k==='cartao'?planilhasCartao:planilhas)(m))){const t=XLSX.utils.aoa_to_sheet(v),W=[];for(const l of v)if(l.length>1)l.forEach((c,i)=>W[i]=Math.min(48,Math.max(W[i]||9,String(c??'').length+2)));t['!cols']=W.map(wch=>({wch}));for(const c in t)if(t[c].t==='n'&&!Number.isInteger(t[c].v))t[c].z='#,##0.00';XLSX.utils.book_append_sheet(w,t,a)}
+  await baixar((k==='cartao'?'conferencia-so-cartao-':'pacote-completo-')+m+'.xlsx',XLSX.write(w,{bookType:'xlsx',type:'array'}));
 }
 /* avisos no celular, de 3 em 3 dias: o servidor recebe só tipos e datas, sem nomes nem valores */
 let av='',avOcupado=false;
@@ -674,7 +709,7 @@ const A={
   copiar:async d=>{try{await navigator.clipboard.writeText(d.txt);toast('Copiado.')}catch{toast('Não deu para copiar aqui.')}},
   comuns:async()=>{for(const[i,[nome,r]]of COMUNS.entries())await salvar('servicos','comum-'+i,{nome,preco:0,retorno:r||0,gar:0,ctn:nome==='Vulcanização'?'':'140101',consumo:[]});toast('Lista criada. Toque em cada um para pôr o preço.');render()},
   backup:async()=>baixar('borracharia-copia-'+hoje()+'.json',JSON.stringify(demo?D:{...await N.tudo(COLS.filter(c=>c!=='usuarios'&&c!=='convites')),...await N.tudo(['fotos']).catch(()=>({}))})),
-  pacote:()=>pacote(),simular:()=>abrir('simular'),
+  pacote:d=>pacote(d.k),simular:()=>abrir('simular'),
   entrarDemo:d=>{demo=true;U={uid:'eu',nome:{dono:'Dono exemplo',funcionario:'Funcionário exemplo',contador:'Contador exemplo'}[d.k||'dono'],papel:d.k||'dono'};D=exemplo();X=null;S.cart=novo();S.v='';ir(MENU[U.papel][0][0])},
   trocaDemo:d=>{U={...U,papel:d.k,nome:{dono:'Dono exemplo',funcionario:'Funcionário exemplo',contador:'Contador exemplo'}[d.k]};S.cart=novo();ir(MENU[U.papel][0][0])},
   sairDemo:()=>{demo=false;U=null;D=vazio();X=null;S.cart=novo();S.imp=null;S.v='inicio';login.modo='abrindo';history.replaceState(null,'',location.pathname);ligar()},
