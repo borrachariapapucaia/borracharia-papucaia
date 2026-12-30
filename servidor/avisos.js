@@ -1,6 +1,6 @@
 /* Avisos no celular, de 3 em 3 dias. O aplicativo manda só tipos e datas, sem nomes nem valores.
-   KV AVISOS: a:uid:aparelho (inscrição e último envio) e l:dono ou l:uid (o que está pendente). */
-const CADA=3,TIPOS=['conta','estoque','ferias','nota','fiado','volta'],HOSTS=/(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+   KV AVISOS: promos (o que o robô procura), a:uid:aparelho (inscrição e último envio) e l:dono ou l:uid (o que está pendente). */
+const CADA=3,TIPOS=['conta','estoque','ferias','nota','fiado','volta','promo'],HOSTS=/(^|\.)(fcm\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const T=new TextEncoder(),u8=(...p)=>{const r=new Uint8Array(p.reduce((s,x)=>s+x.length,0));let i=0;for(const x of p){r.set(x,i);i+=x.length}return r};
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),de64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const hkdf=async(sal,ikm,info,n)=>new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt:sal,info},await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']),n*8));
@@ -25,7 +25,7 @@ export function resumo(lista,dia){
   const c={},v=[0,0,0];let total=0;
   for(const[t,de,venc]of lista){if(de&&de>dia)continue;total++;if(t==='conta')v[venc<dia?0:venc===dia?1:2]++;else c[t]=(c[t]||0)+1}
   if(!total)return null;
-  const l=[v[0]&&n(v[0],'conta vencida','contas vencidas'),v[1]&&n(v[1],'conta vence hoje','contas vencem hoje'),v[2]&&n(v[2],'conta a vencer','contas a vencer'),c.estoque&&n(c.estoque,'produto para repor','produtos para repor'),c.fiado&&n(c.fiado,'fiado para cobrar','fiados para cobrar'),c.nota&&n(c.nota,'nota para emitir','notas para emitir'),c.volta&&n(c.volta,'cliente para chamar de volta','clientes para chamar de volta'),c.ferias&&n(c.ferias,'pessoa com férias a marcar','pessoas com férias a marcar')].filter(Boolean);
+  const l=[v[0]&&n(v[0],'conta vencida','contas vencidas'),v[1]&&n(v[1],'conta vence hoje','contas vencem hoje'),v[2]&&n(v[2],'conta a vencer','contas a vencer'),c.estoque&&n(c.estoque,'produto para repor','produtos para repor'),c.fiado&&n(c.fiado,'fiado para cobrar','fiados para cobrar'),c.nota&&n(c.nota,'nota para emitir','notas para emitir'),c.promo&&n(c.promo,'promoção de fornecedor','promoções de fornecedores'),c.volta&&n(c.volta,'cliente para chamar de volta','clientes para chamar de volta'),c.ferias&&n(c.ferias,'pessoa com férias a marcar','pessoas com férias a marcar')].filter(Boolean);
   return{titulo:total>1?total+' avisos na borracharia':'1 aviso na borracharia',texto:l.join('\n')};
 }
 const falha=(msg,st=400)=>{throw{msg,st}};
@@ -40,6 +40,10 @@ const aparelho=async(uid,url)=>'a:'+uid+':'+b64(await crypto.subtle.digest('SHA-
 async function trata(req,e){
   const u=await quem(req,e),txt=await req.text();if(txt.length>20000)falha('Pedido grande demais.');let b;try{b=JSON.parse(txt)}catch{falha('Pedido inválido.')}
   const KV=e.AVISOS,data=x=>/^\d{4}-\d\d-\d\d$/.test(x);
+  /* o que o robô de promoções deve procurar: nomes de produtos e lojas, sem custo nem estoque */
+  if(b.acao==='promos'){
+    if(u.papel!=='dono')falha('Só o dono muda as promoções.',403);const tx=(v,n)=>String(v??'').slice(0,n).trim(),L=v=>Array.isArray(v)?v:[],url=v=>{try{const x=new URL(v);return x.protocol==='https:'&&x.hostname.includes('.')&&v.length<=300}catch{return false}};
+    await KV.put('promos',JSON.stringify({lojas:L(b.lojas).filter(l=>url(l?.u)).slice(0,15).map(l=>({n:tx(l.n,40),u:l.u})),fora:L(b.fora).slice(0,30).map(x=>tx(x,40)),itens:L(b.itens).map(x=>tx(x,90)).filter(Boolean).slice(0,60),cep:/^\d{8}$/.test(b.cep)?b.cep:''}));return{ok:1}}
   if(b.acao==='lista'){
     if(!Array.isArray(b.lista)||b.lista.length>400||!b.lista.every(x=>Array.isArray(x)&&TIPOS.includes(x[0])&&(!x[1]||data(x[1]))&&(!x[2]||data(x[2]))))falha('Lista inválida.');
     const o={lista:b.lista.map(x=>x.slice(0,3))};if(u.papel==='dono'&&b.ativos&&typeof b.ativos==='object')o.ativos=Object.fromEntries(Object.entries(b.ativos).slice(0,50).map(([k,v])=>[String(k).slice(0,128),String(v).slice(0,20)]));
@@ -62,6 +66,8 @@ export async function avisos(req,e){
   if(req.method==='GET')return re({chave:e.VAPID});
   try{return re(await trata(req,e))}catch(x){if(!x?.msg)console.error(x);return re({msg:x?.msg||'Erro no servidor de avisos.'},x?.st||500)}
 }
+/* leitura pública, usada pelo robô no GitHub */
+export const promos=async e=>new Response(await e.AVISOS?.get('promos')||'{}',{headers:{'content-type':'application/json','cache-control':'no-store'}});
 /* roda uma vez por dia e só envia a quem está há 3 dias ou mais sem aviso */
 export async function rodada(e,agora=Date.now()){
   if(!e.AVISOS||!e.VAPID||!e.VAPID_PRIV)return;

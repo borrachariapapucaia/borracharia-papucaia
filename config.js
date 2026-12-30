@@ -10,5 +10,7 @@ window.PAPUCAIA = {
   /* Endereço do servidor de notas (Cloudflare). Vazio = notas emitidas à mão. */
   servidorNotas: "",
   /* Avisos no celular, no mesmo servidor. Vazio = sem avisos. */
-  servidorAvisos: "https://papucaia-notas.borracharia-papucaia.workers.dev"
+  servidorAvisos: "https://papucaia-notas.borracharia-papucaia.workers.dev",
+  /* Resultado do robô de promoções, gravado todo dia pelo GitHub. */
+  ofertas: "https://raw.githubusercontent.com/borrachariapapucaia/borracharia-papucaia/ofertas/ofertas.json"
 };

@@ -1,0 +1,32 @@
+# Robô de promoções: roda de madrugada e grava o resultado no ramo "ofertas".
+# Ao meio-dia, só repete se o dono mudou as lojas ou os produtos.
+name: Promoções
+on:
+  schedule:
+    - cron: "17 7 * * *"
+    - cron: "17 15 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: promocoes
+jobs:
+  ronda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Traz o último resultado
+        run: |
+          mkdir -p /tmp/s
+          git fetch --depth 1 origin ofertas && git show FETCH_HEAD:ofertas.json > /tmp/s/ofertas.json || rm -f /tmp/s/ofertas.json
+      - name: Consulta as lojas
+        run: node robo/robo.mjs
+        env:
+          SAIDA: /tmp/s/ofertas.json
+          SO_SE_MUDOU: ${{ github.event.schedule == '17 15 * * *' && '1' || '' }}
+      - name: Guarda o resultado
+        run: |
+          cd /tmp/s && git init -q -b ofertas && git add ofertas.json
+          git -c user.name=robo -c user.email=robo@users.noreply.github.com commit -q -m "Ofertas de $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ofertas

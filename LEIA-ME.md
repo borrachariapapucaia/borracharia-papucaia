@@ -140,3 +140,12 @@ A foto é opcional, reduzida para até uns 30 KB e guardada em `fotos` no Firest
 O servidor da Cloudflare envia, às 8h30, um resumo do que está pendente: contas, estoque, fiado, notas, retornos e férias. Cada aparelho recebe no máximo um a cada 3 dias, e só se houver pendência. O servidor guarda tipos e datas, sem nomes nem valores.
 
 O instalador (`1 PUBLICAR`) cria o armazenamento `papucaia-avisos`, a chave de envio e o horário. Depois, cada pessoa liga em **Ajustes** ou **Mais**, em "Avisos neste aparelho". O intervalo é a constante `CADA`, em `servidor/avisos.js`. O endereço é `servidorAvisos`, em `config.js`.
+
+## Robô de promoções
+
+`robo/robo.mjs` roda no GitHub Actions (`.github/workflows/promocoes.yml`), às 4h17. Ao meio-dia, só repete se o dono mudou alguma coisa. Ele consulta as lojas de `robo/lojas.json` e as incluídas pelo dono, calcula o frete para o CEP quando a loja informa e grava `ofertas.json` no ramo `ofertas`. Não usa o Firebase: o aplicativo lê o arquivo e compara com o custo no próprio aparelho.
+
+- O robô se identifica, respeita o `robots.txt`, espera 1,5 segundo entre os pedidos e para se a loja recusar.
+- A lista do que procurar fica na Cloudflare, no KV `promos`. É pública e só tem nomes de produtos e lojas, sem custo nem estoque.
+- Tipos de loja: `vtex`, `tray`, `woo`, `shopify` e `pagina`. Em `pagina`, o endereço pode ter `{largura}`, `{perfil}`, `{aro}`, `{medida}` ou `{busca}`.
+- Para rodar na hora: Actions, Promoções, Run workflow. O GitHub pode desligar o agendamento se o repositório ficar 60 dias sem atividade; religue no mesmo lugar.

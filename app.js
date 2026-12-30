@@ -142,6 +142,7 @@ V.inicio=()=>{
   for(const[a,x]of[...prods().map(p=>['produto',p]),...L('servicos').map(x=>['servico',x])].filter(([,x])=>!x.fora&&x.alt&&!x.alt.novo&&x.alt.para===x.preco&&x.alt.dia>=mais(t,-3)).slice(0,8))al.push([h(x.nome),`${h(x.alt.nome)} mudou o preço de ${R(x.alt.de)} para ${R(x.alt.para)}`,`<button type="button" data-act="${a}" data-id="${h(x.id)}">Ver</button>`]);
   const fn=filaNotas().length;if(fn)al.push([fn+(fn>1?' notas para emitir':' nota para emitir'),'Os dados já estão prontos','<a class="btn" href="#notas">Abrir</a>']);
   const fd=fiados().filter(o=>(o.venc||mais(o.dia,30))<=t);for(const o of fd)al.push([h(o.cliente||o.placa||'Fiado'),`<span class="red">deve ${R(falta(o))}</span> desde ${dc(o.dia)}`,`<button type="button" data-act="ver" data-id="${h(o.id)}">Cobrar</button>`]);
+  if(PR){const b=PR.boas();for(const x of b.slice(0,3))al.push(PR.linha(x));if(b.length>3)al.push([`Mais ${b.length-3} ${b.length>4?'promoções':'promoção'}`,'','<a class="btn" href="#promocoes">Abrir</a>'])}
   al.push(...voltas());
   const q=S.bh.toLowerCase(),hist=L('os').filter(o=>!q||[o.placa,o.cliente,o.tel,o.n,o.veiculo].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.criada-a.criada).slice(0,q?60:12);
   return`<section class="hero"><svg class="tire" viewBox="0 0 200 200" aria-hidden="true">${pneu}</svg><div class="wrap"><div><h1>Entrou hoje</h1><p class="big num">${R(ent)}</p><dl><div><dt>Atendimentos</dt><dd>${f.l.length}</dd></div><div><dt>Lucro estimado</dt><dd class="num">${R(f.lu)}</dd></div><div><dt>Fiado na rua</dt><dd class="num">${R(sum(fiados(),falta))}</dd></div></dl><a class="btn pri" style="margin-top:18px" href="#atender">Novo atendimento</a></div><div><p class="sm" style="margin-bottom:8px;position:relative">Vendas por dia</p><div class="bars">${ds.map((d,i)=>`<div class="${d===t?'hj':''}" title="${dt(d)}: ${R(vs[i])}"><i style="height:${vs[i]/mx*82}%"></i>${d.slice(8)}</div>`).join('')}</div></div></div></section>
@@ -327,11 +328,11 @@ async function verAv(){if(!temAv())return;const a=av;av=iosSemApp()?'ios':!('ser
 const listaAv=()=>{
   const l=baixos().map(()=>['estoque']);if(temApi()){const k=filaNotas().filter(x=>dono()||x.o.por===U.uid).length;for(let i=0;i<Math.min(k,99);i++)l.push(['nota'])}
   for(const _ of retornos().slice(0,50))l.push(['volta']);
-  if(dono()){for(const c of contas())if(!c.pago&&c.venc<=mais(hoje(),45))l.push(['conta',mais(c.venc,-3),c.venc]);for(const o of fiados())l.push(['fiado',o.venc||mais(o.dia,30)]);for(const f of L('funcionarios')){const v=ferias(f);if(v)l.push(['ferias',mais(v.ate,-60)])}}
+  if(dono()){for(const c of contas())if(!c.pago&&c.venc<=mais(hoje(),45))l.push(['conta',mais(c.venc,-3),c.venc]);if(PR&&!mandaAv.semPromo)for(const _ of PR.boas().slice(0,20))l.push(['promo']);for(const o of fiados())l.push(['fiado',o.venc||mais(o.dia,30)]);for(const f of L('funcionarios')){const v=ferias(f);if(v)l.push(['ferias',mais(v.ate,-60)])}}
   return l.sort((a,b)=>a.join()<b.join()?-1:1).slice(0,400)};
 let avT;const mandaAv=(ja)=>{if(!temAv()||!pronto)return;clearTimeout(avT);avT=setTimeout(async()=>{if(!temAv()||!pronto||!navigator.onLine||mandaAv.fora)return;
   const b={acao:'lista',lista:listaAv()};if(dono())b.ativos=Object.fromEntries(L('usuarios').filter(u=>u.ativo).map(u=>[u.id,u.papel]));
-  const s=JSON.stringify(b),k='lista-'+marcaAv();if(!ja&&lembra(k)===s)return;try{await N.avisos(b);lembra(k,s)}catch(e){if(e.st===404||e.st===503)mandaAv.fora=true}},ja?0:20000)};
+  const s=JSON.stringify(b),k='lista-'+marcaAv();if(!ja&&lembra(k)===s)return;try{await N.avisos(b);lembra(k,s)}catch(e){if(e.st===404||e.st===503)mandaAv.fora=true;else if(e.st===400&&!mandaAv.semPromo){mandaAv.semPromo=true;mandaAv(true)}}},ja?0:20000)};
 async function ligaAv(){
   if(avOcupado)return;avOcupado=true;try{
     if(await Notification.requestPermission()!=='granted'){await verAv();return toast('O celular não permitiu as notificações.')}
@@ -348,8 +349,12 @@ V.ajustes=()=>{const c=cfg();return`<main class="wrap stk"><h2>Ajustes</h2><div 
 <div class="stk">${cartaoServ()}
 <section class="card stk" style="gap:10px"><h3>Cópia de segurança</h3><p class="sm soft">Baixe uma cópia por semana e guarde fora do celular.</p><div class="row"><button type="button" data-act="backup">Baixar cópia</button><label class="btn" style="cursor:pointer;font-size:16px">Restaurar<input type="file" id="rest" accept=".json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div></section>${cartaoAv()}</div></div></main>`};
 
+/* promoções: módulo próprio, só para o dono */
+let PR=null;
+const abrePR=async()=>{if(PR||!dono())return;const{promocoes}=await import('./promocoes.mjs');PR??=promocoes({h,R,dt,hoje,fld,cfg,salvaCfg,prods,custo:id=>idx().cm(id),uso:()=>idx().uso,demo:()=>demo,pronto:()=>pronto,envia:b=>N.avisos(b),toast,render:()=>render(),forca:()=>forca(),logo:()=>logo()});Object.assign(A,PR.acoes);PR.carrega();PR.manda();logo()};
+V.promocoes=()=>{abrePR().catch(erro);return PR?PR.tela():'<main class="wrap"><section class="card"><p>Abrindo…</p></section></main>'};
 const MENU={dono:[['inicio','Início'],['atender','Atender'],['estoque','Estoque'],['dinheiro','Dinheiro'],['notas','Notas']],funcionario:[['inicio','Início'],['atender','Atender'],['estoque','Estoque'],['cadastros','Clientes'],['notas','Notas']],contador:[['relatorios','Relatórios'],['notas','Notas']]};
-const MAIS={dono:[['cadastros','Cadastros','Clientes e fornecedores'],['equipe','Equipe','Folha, vales e acessos'],['relatorios','Relatórios','Lucro, imposto e contador'],['ajustes','Ajustes','Empresa, serviços e cópia']],funcionario:[],contador:[]};
+const MAIS={dono:[['cadastros','Cadastros','Clientes e fornecedores'],['promocoes','Promoções','Preços dos fornecedores'],['equipe','Equipe','Folha, vales e acessos'],['relatorios','Relatórios','Lucro, imposto e contador'],['ajustes','Ajustes','Empresa, serviços e cópia']],funcionario:[],contador:[]};
 const pode=v=>v==='mais'||[...MENU[U.papel],...MAIS[U.papel]].some(x=>x[0]===v);
 V.mais=()=>`<main class="wrap stk"><h2>Mais</h2><div class="pick">${MAIS[U.papel].map(x=>`<button type="button" data-act="ir" data-id="${x[0]}">${x[1]}<span>${x[2]}</span></button>`).join('')}</div><section class="card row sp"><span><b>${h(U.nome)}</b><br><span class="soft sm">${h(U.email||'')}</span></span>${demo?'':'<button type="button" data-act="sair">Sair</button>'}</section>${cartaoAv()}</main>`;
 function menus(){
@@ -368,7 +373,7 @@ function render(){
   menus();
   if(!U){$('view').innerHTML=telaLogin();return}
   if(!pronto&&!demo){$('view').innerHTML=`<main class="wrap"><section class="card"><p>${estado==='lento'?'A conexão está demorando. O sistema abre sozinho assim que voltar.':estado==='erro'?'Não foi possível ler os dados. Feche e abra o sistema de novo.':'Abrindo os dados…'}</p></section></main>`;return}
-  $('view').innerHTML=V[S.v]();mandaAv();
+  $('view').innerHTML=V[S.v]();mandaAv();if(PR&&dono())PR.manda();
 }
 const forca=()=>{document.activeElement?.blur?.();render()};
 addEventListener('focusout',()=>setTimeout(()=>render.p&&render(),150));
@@ -712,6 +717,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
 document.addEventListener('change',async e=>{const t=e.target;try{
   if(t.id==='f-cep'){const c=soN(t.value);if(c.length===8){const r=await fetch('https://viacep.com.br/ws/'+c+'/json/').then(r=>r.json()).catch(()=>null);if(r&&!r.erro&&$('f-cep')===t)for(const[a,b]of[['rua','logradouro'],['bairro','bairro'],['cidade','localidade'],['uf','uf'],['ibge','ibge']])if(r[b])$('f-'+a).value=r[b]}}
   if(t.id==='g-cep'){const c=soN(t.value);if(c.length===8){const r=await fetch('https://viacep.com.br/ws/'+c+'/json/').then(r=>r.json()).catch(()=>null);if(r&&!r.erro&&$('g-cep')===t)for(const[a,b]of[['rua','logradouro'],['bairro','bairro'],['cidade','localidade']])if(r[b])$('g-'+a).value=r[b]}}
+  if(t.dataset.promo){await PR.troca(t.dataset.promo,t.checked);return}
   if(t.dataset.foto&&t.files[0]){const a=t.files[0],m=DA;t.value='';$('ffoto').textContent='Preparando a foto…';try{const s=await(await camera()).reduzFoto(a);if(DA!==m)return;S.foto=s;mostraFoto(s);$('fsem').hidden=false;$('ffoto').textContent='Toque em Salvar para guardar a foto.'}catch(x){if(DA===m)$('ffoto').textContent=x?.msg||'Não consegui preparar a foto. Tente de novo.'}return}
   if(t.dataset.passo!=null){await salvaCfg({passos:{...cfg().passos,[t.dataset.passo]:t.checked}})}
   if(t.id==='xml'&&t.files[0]){const f=t.files[0],n=lerXML(await f.text());t.value='';if(!n)return toast('Esse arquivo não parece uma nota fiscal de produto (NF-e).');if(D.compras[n.id])return toast('Essa nota já foi lançada em '+dt(D.compras[n.id].dia)+'.');S.imp=n;abrir('importar')}
@@ -788,7 +794,7 @@ function abrirDados(){
   const cs=g?COLS.filter(c=>!['os','convites','usuarios'].includes(c)).concat(dono()?['convites','usuarios']:[]):['produtos','servicos','clientes'],
     qs=g?{aberta:[['status','==','aberta']],deve:[['deve','==',true]]}:{aberta:[['status','==','aberta']],meus:[['por','==',U.uid],['dia','==',dia]]};
   const falta=new Set([...cs,...Object.keys(qs),...(g?[m]:['publico'])]),tm=setTimeout(()=>{if(!pronto){estado='lento';render()}},10000);
-  const foi=k=>{falta.delete(k);if(!pronto&&!falta.size){pronto=true;clearTimeout(tm);confereAv();if(dono()){abreMes(mesMais(m,-1));for(let i=2;i<14;i++){const x=mesMais(m,-i);if(cfg().inicio&&x>=cfg().inicio&&!D.meses[x])abreMes(x)}}}logo()};
+  const foi=k=>{falta.delete(k);if(!pronto&&!falta.size){pronto=true;clearTimeout(tm);confereAv();if(dono())abrePR().catch(e=>console.error(e));if(dono()){abreMes(mesMais(m,-1));for(let i=2;i<14;i++){const x=mesMais(m,-i);if(cfg().inicio&&x>=cfg().inicio&&!D.meses[x])abreMes(x)}}}logo()};
   const ruim=e=>{console.error(e);if(e.code==='permission-denied'&&!U)return;estado='erro';if(!pronto)render()};
   for(const c of cs)N.ouvir(c,o=>{D={...D,[c]:o};X=null;foi(c);if(c==='prodcusto')fecha()},ruim);
   if(!g){N.ouvirDoc('config/publico',o=>{D={...D,config:{publico:o||{}}};foi('publico')},ruim)}

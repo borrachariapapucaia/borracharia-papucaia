@@ -1,0 +1,11 @@
+[
+ {"n":"PitStop","u":"https://www.pitstop.com.br","t":"vtex","v":"tudo"},
+ {"n":"DPaschoal","u":"https://www.dpaschoal.com.br","t":"vtex","v":"pneus"},
+ {"n":"KD Pneus","u":"https://www.kdpneus.com.br","t":"tray","v":"pneus"},
+ {"n":"Pneus Online","u":"https://www.pneusonline.com.br","t":"tray","v":"pneus"},
+ {"n":"PneuDrive","u":"https://www.pneudrive.com.br","t":"shopify","v":"pneus"},
+ {"n":"Pneubest","u":"https://www.pneubest.com.br/categoria/pneu-{largura}-{perfil}-r{aro}","t":"pagina","v":"pneus"},
+ {"n":"Lotus Tudo para Borracharia","u":"https://www.tudoparaborracharia.com","t":"tray","v":"materiais"},
+ {"n":"Bormais","u":"https://www.bormais.com.br","t":"tray","v":"materiais"},
+ {"n":"Randi Ferramentas","u":"https://www.randi.com.br/produtos-para-borracharia/","t":"pagina","v":"materiais"}
+]
