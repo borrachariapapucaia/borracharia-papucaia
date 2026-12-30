@@ -8,5 +8,7 @@ window.PAPUCAIA = {
     appId: "1:753922455501:web:fa880e3a4d6b82fbc67684"
   },
   /* Endereço do servidor de notas (Cloudflare). Vazio = notas emitidas à mão. */
-  servidorNotas: ""
+  servidorNotas: "",
+  /* Avisos no celular, no mesmo servidor. Vazio = sem avisos. */
+  servidorAvisos: "https://papucaia-notas.borracharia-papucaia.workers.dev"
 };

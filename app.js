@@ -308,14 +308,42 @@ async function pacote(){
   for(const[k,v]of Object.entries(planilhas(S.mes))){const t=XLSX.utils.aoa_to_sheet(v),W=[];for(const l of v)l.forEach((c,i)=>W[i]=Math.min(48,Math.max(W[i]||9,String(c??'').length+2)));t['!cols']=W.map(wch=>({wch}));for(const c in t)if(t[c].t==='n'&&!Number.isInteger(t[c].v))t[c].z='#,##0.00';XLSX.utils.book_append_sheet(w,t,k)}
   await baixar('contador-'+S.mes+'.xlsx',XLSX.write(w,{bookType:'xlsx',type:'array'}));
 }
+/* avisos no celular, de 3 em 3 dias: o servidor recebe só tipos e datas, sem nomes nem valores */
+let av='',avOcupado=false;
+const temAv=()=>!demo&&!!window.PAPUCAIA?.servidorAvisos&&U&&!conta();
+const iosSemApp=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone;
+const chaveBin=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const inscricao=async()=>{const r=await navigator.serviceWorker?.getRegistration();return r?.pushManager?.getSubscription()||null};
+const marcaAv=()=>'avisos-'+U.uid,lembra=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{return null}};
+async function verAv(){if(!temAv())return;const a=av;av=iosSemApp()?'ios':!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)?'sem':Notification.permission==='denied'?'negado':await inscricao().catch(()=>null)&&lembra(marcaAv())?'sim':'nao';if(a!==av)render()}
+const listaAv=()=>{
+  const l=baixos().map(()=>['estoque']);if(temApi()){const k=filaNotas().filter(x=>dono()||x.o.por===U.uid).length;for(let i=0;i<Math.min(k,99);i++)l.push(['nota'])}
+  for(const _ of retornos().slice(0,50))l.push(['volta']);
+  if(dono()){for(const c of contas())if(!c.pago&&c.venc<=mais(hoje(),45))l.push(['conta',mais(c.venc,-3),c.venc]);for(const o of fiados())l.push(['fiado',o.venc||mais(o.dia,30)]);for(const f of L('funcionarios')){const v=ferias(f);if(v)l.push(['ferias',mais(v.ate,-60)])}}
+  return l.sort((a,b)=>a.join()<b.join()?-1:1).slice(0,400)};
+let avT;const mandaAv=(ja)=>{if(!temAv()||!pronto)return;clearTimeout(avT);avT=setTimeout(async()=>{if(!temAv()||!pronto||!navigator.onLine||mandaAv.fora)return;
+  const b={acao:'lista',lista:listaAv()};if(dono())b.ativos=Object.fromEntries(L('usuarios').filter(u=>u.ativo).map(u=>[u.id,u.papel]));
+  const s=JSON.stringify(b),k='lista-'+marcaAv();if(!ja&&lembra(k)===s)return;try{await N.avisos(b);lembra(k,s)}catch(e){if(e.st===404||e.st===503)mandaAv.fora=true}},ja?0:20000)};
+async function ligaAv(){
+  if(avOcupado)return;avOcupado=true;try{
+    if(await Notification.requestPermission()!=='granted'){await verAv();return toast('O celular não permitiu as notificações.')}
+    const{chave}=await N.avisos(),r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();if(s)await s.unsubscribe();
+    s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chaveBin(chave)});
+    try{await N.avisos({acao:'ligar',sub:s.toJSON()})}catch(e){await s.unsubscribe().catch(()=>{});throw e}
+    lembra(marcaAv(),chave);mandaAv.fora=false;mandaAv(true);toast('Avisos ligados neste aparelho.');
+  }finally{avOcupado=false;await verAv()}}
+async function desligaAv(){const s=await inscricao().catch(()=>null);if(s){await N.avisos({acao:'desligar',endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe().catch(()=>{})}lembra(marcaAv(),null);lembra('lista-'+marcaAv(),null)}
+/* o navegador pode trocar a inscrição, e o servidor pode trocar a chave: confere ao abrir */
+async function confereAv(){await verAv();if(!temAv()||!lembra(marcaAv())||av==='negado'||av==='ios'||av==='sem')return;try{const{chave}=await N.avisos(),s=await inscricao();if(!s||chave!==lembra(marcaAv()))await ligaAv()}catch{}}
+const cartaoAv=()=>temAv()?`<section class="card stk" style="gap:10px"><h3>Avisos neste aparelho</h3><p class="sm">${{sim:'<b>Ligados.</b> Você recebe um resumo a cada 3 dias, de manhã, enquanto houver algo pendente.',nao:'Receba um resumo a cada 3 dias, de manhã, mesmo com o sistema fechado.',negado:'As notificações estão bloqueadas. Libere-as para este site nas configurações do navegador e abra o sistema de novo.',ios:'No iPhone, primeiro toque em Compartilhar e em Adicionar à Tela de Início. Depois abra o sistema pelo ícone novo e volte aqui.',sem:'Este navegador não recebe avisos. Use o Chrome no Android ou o sistema instalado no iPhone.'}[av]||'Conferindo…'}</p>${av==='sim'?'<div class="row"><button type="button" data-act="avDesliga">Desligar avisos</button></div>':av==='nao'?'<div class="row"><button type="button" class="pri" data-act="avLiga">Ligar avisos</button></div>':''}</section>`:'';
 V.ajustes=()=>{const c=cfg();return`<main class="wrap stk"><h2>Ajustes</h2><div class="cols"><form class="card stk" style="gap:14px" id="fcfg"><h3>Dados da borracharia</h3><label>Nome da loja<input id="g-nome" name="nome" value="${h(c.nome??'Borracharia Papucaia')}"></label><div class="g2"><label>Razão social<input id="g-razao" name="razao" value="${h(c.razao)}"></label><label>CNPJ<input id="g-cnpj" name="cnpj" value="${h(c.cnpj)}" inputmode="numeric"></label><label>Inscrição estadual<input id="g-ie" name="ie" value="${h(c.ie)}" inputmode="numeric"></label><label>Inscrição municipal<input id="g-im" name="im" value="${h(c.im)}" inputmode="numeric"></label><label>CNPJ aberto em<input id="g-ab" name="abertura" type="month" value="${h(c.abertura)}"></label><label>CEP<input id="g-cep" name="cep" value="${h(c.cep)}" inputmode="numeric"></label><label>Rua<input id="g-rua" name="rua" value="${h(c.rua)}"></label><label>Número<input id="g-num" name="num" value="${h(c.num)}"></label><label>Bairro<input id="g-bairro" name="bairro" value="${h(c.bairro)}"></label><label>Cidade<input id="g-cidade" name="cidade" value="${h(c.cidade)}"></label><label>Telefone<input id="g-tel" name="tel" value="${h(c.tel)}" inputmode="tel"></label><label>Taxa do débito (%)<input id="g-td" name="td" value="${h(String(c.td??'').replace('.',','))}" inputmode="decimal"></label><label>Taxa do crédito (%)<input id="g-tc" name="tc" value="${h(String(c.tc??'').replace('.',','))}" inputmode="decimal"></label><label>Desconto máximo do funcionário (%)<input id="g-dm" name="descMax" value="${h(String(c.descMax??0).replace('.',','))}" inputmode="decimal"></label><label>Margem sobre o custo (%)<input id="g-mk" name="mk" value="${h(c.mk??40)}" inputmode="decimal"></label></div><div>${[['autoNota','Emitir as notas sozinho ao concluir o atendimento'],['fiadoFunc','Funcionário pode vender fiado'],['imNota','Enviar a inscrição municipal na nota de serviço']].map(([k,t])=>`<label class="chk"><input type="checkbox" id="g-${k}" name="${k}" ${c[k]?'checked':''}>${t}</label>`).join('')}</div><p class="sm soft">A margem serve para sugerir o preço de venda ao importar uma compra.</p><details><summary style="font-weight:750;padding:8px 0">Série das notas</summary><p class="sm soft" style="margin-bottom:10px">Cada série tem sua própria contagem. Use uma que o sistema antigo nunca usou.</p><div class="g2"><label>Série da nota de serviço<input id="g-ss" name="serieS" value="${h(c.serieS??50)}" inputmode="numeric"></label><label>Série da nota de produto<input id="g-sp" name="serieP" value="${h(c.serieP??50)}" inputmode="numeric"></label><label>Série da nota de devolução<input id="g-sd" name="serieD" value="${h(c.serieD??50)}" inputmode="numeric"></label></div></details><details><summary style="font-weight:750;padding:8px 0">Faturamento antes do sistema, mês a mês</summary><p class="sm soft" style="margin-bottom:10px">A alíquota do Simples depende da receita dos 12 meses anteriores. Preencha o que ele faturou antes de usar o sistema.</p><div class="g2">${[...Array(15)].map((_,i)=>mesMais(hoje().slice(0,7),-i)).map(m=>`<label>${mesN(m)}<input id="g-h${m}" name="h${m}" value="${inp(c.hist?.[m])}" inputmode="decimal"></label>`).join('')}</div></details><button class="pri">Salvar dados</button></form>
 <div class="stk"><section class="card"><div class="row sp"><h3>Serviços e preços</h3><button type="button" data-act="servico">Novo serviço</button></div><div class="list" style="margin-top:6px">${L('servicos').filter(s=>!s.fora).sort((a,b)=>a.nome.localeCompare(b.nome)).map(s=>`<button type="button" data-act="servico" data-id="${h(s.id)}"><span><b>${h(s.nome)}</b><span class="soft sm">${[s.consumo?.length?'gasta '+s.consumo.map(x=>qf(x.q)+' '+h(D.produtos[x.id]?.nome||'item')).join(', '):'',s.retorno?'avisa em '+s.retorno+' dias':''].filter(Boolean).join(' · ')}</span></span><span class="num ${s.preco?'':'red'}">${s.preco?R(s.preco):'sem preço'}</span></button>`).join('')||`<div><span>Comece pela lista comum de borracharia e só preencha os preços.</span><button type="button" class="pri" data-act="comuns">Usar lista</button></div>`}</div></section>
-<section class="card stk" style="gap:10px"><h3>Cópia de segurança</h3><p class="sm soft">Baixe uma cópia por semana e guarde fora do celular.</p><div class="row"><button type="button" data-act="backup">Baixar cópia</button><label class="btn" style="cursor:pointer;font-size:16px">Restaurar<input type="file" id="rest" accept=".json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div></section></div></div></main>`};
+<section class="card stk" style="gap:10px"><h3>Cópia de segurança</h3><p class="sm soft">Baixe uma cópia por semana e guarde fora do celular.</p><div class="row"><button type="button" data-act="backup">Baixar cópia</button><label class="btn" style="cursor:pointer;font-size:16px">Restaurar<input type="file" id="rest" accept=".json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div></section>${cartaoAv()}</div></div></main>`};
 
 const MENU={dono:[['inicio','Início'],['atender','Atender'],['estoque','Estoque'],['dinheiro','Dinheiro'],['notas','Notas']],funcionario:[['inicio','Início'],['atender','Atender'],['estoque','Estoque'],['cadastros','Clientes'],['notas','Notas']],contador:[['relatorios','Relatórios'],['notas','Notas']]};
 const MAIS={dono:[['cadastros','Cadastros','Clientes e fornecedores'],['equipe','Equipe','Folha, vales e acessos'],['relatorios','Relatórios','Lucro, imposto e contador'],['ajustes','Ajustes','Empresa, serviços e cópia']],funcionario:[],contador:[]};
 const pode=v=>v==='mais'||[...MENU[U.papel],...MAIS[U.papel]].some(x=>x[0]===v);
-V.mais=()=>`<main class="wrap stk"><h2>Mais</h2><div class="pick">${MAIS[U.papel].map(x=>`<button type="button" data-act="ir" data-id="${x[0]}">${x[1]}<span>${x[2]}</span></button>`).join('')}</div><section class="card row sp"><span><b>${h(U.nome)}</b><br><span class="soft sm">${h(U.email||'')}</span></span>${demo?'':'<button type="button" data-act="sair">Sair</button>'}</section></main>`;
+V.mais=()=>`<main class="wrap stk"><h2>Mais</h2><div class="pick">${MAIS[U.papel].map(x=>`<button type="button" data-act="ir" data-id="${x[0]}">${x[1]}<span>${x[2]}</span></button>`).join('')}</div><section class="card row sp"><span><b>${h(U.nome)}</b><br><span class="soft sm">${h(U.email||'')}</span></span>${demo?'':'<button type="button" data-act="sair">Sair</button>'}</section>${cartaoAv()}</main>`;
 function menus(){
   const l=(x,c='')=>`<a class="${c}" href="#${x[0]}" ${x[0]===S.v||(x[0]==='mais'&&MAIS[U.papel].some(y=>y[0]===S.v))?'aria-current="page"':''}>${x[1]}</a>`;
   $('nav1').innerHTML=U?MENU[U.papel].map(x=>l(x)).join(''):'';
@@ -332,7 +360,7 @@ function render(){
   menus();
   if(!U){$('view').innerHTML=telaLogin();return}
   if(!pronto&&!demo){$('view').innerHTML=`<main class="wrap"><section class="card"><p>${estado==='lento'?'A conexão está demorando. O sistema abre sozinho assim que voltar.':estado==='erro'?'Não foi possível ler os dados. Feche e abra o sistema de novo.':'Abrindo os dados…'}</p></section></main>`;return}
-  $('view').innerHTML=V[S.v]();
+  $('view').innerHTML=V[S.v]();mandaAv();
 }
 const forca=()=>{document.activeElement?.blur?.();render()};
 addEventListener('focusout',()=>setTimeout(()=>render.p&&render(),150));
@@ -633,7 +661,8 @@ const A={
   esqueci:async()=>{const e=$('lg-e').value.trim();if(!e){login.msg='Escreva seu e-mail e toque de novo.';return forca()}login.email=e;await N.novaSenha(e).catch(()=>{});login.msg='Se este e-mail tiver acesso, o link para trocar a senha chega em instantes.';forca()},
   reenviar:async()=>{await N.confirmar();toast('Link enviado.')},
   jaConfirmei:async()=>{const u=await N.recarrega();u.emailVerified?quem(u):toast('O e-mail ainda não foi confirmado.')},
-  sair:async()=>{await N.sair()}
+  avLiga:ligaAv,avDesliga:async()=>{await desligaAv();await verAv();toast('Avisos desligados neste aparelho.')},
+  sair:async()=>{if(temAv())await Promise.race([desligaAv(),new Promise(f=>setTimeout(f,4000))]);await N.sair()}
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(!f)return;b.disabled=true;try{await f(b.dataset)}catch(x){erro(x)}b.disabled=false});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
@@ -720,7 +749,7 @@ function abrirDados(){
   const cs=g?COLS.filter(c=>!['os','convites','usuarios'].includes(c)).concat(dono()?['convites','usuarios']:[]):['produtos','servicos','clientes'],
     qs=g?{aberta:[['status','==','aberta']],deve:[['deve','==',true]]}:{aberta:[['status','==','aberta']],meus:[['por','==',U.uid],['dia','==',dia]]};
   const falta=new Set([...cs,...Object.keys(qs),...(g?[m]:['publico'])]),tm=setTimeout(()=>{if(!pronto){estado='lento';render()}},10000);
-  const foi=k=>{falta.delete(k);if(!pronto&&!falta.size){pronto=true;clearTimeout(tm);if(dono()){abreMes(mesMais(m,-1));for(let i=2;i<14;i++){const x=mesMais(m,-i);if(cfg().inicio&&x>=cfg().inicio&&!D.meses[x])abreMes(x)}}}logo()};
+  const foi=k=>{falta.delete(k);if(!pronto&&!falta.size){pronto=true;clearTimeout(tm);confereAv();if(dono()){abreMes(mesMais(m,-1));for(let i=2;i<14;i++){const x=mesMais(m,-i);if(cfg().inicio&&x>=cfg().inicio&&!D.meses[x])abreMes(x)}}}logo()};
   const ruim=e=>{console.error(e);if(e.code==='permission-denied'&&!U)return;estado='erro';if(!pronto)render()};
   for(const c of cs)N.ouvir(c,o=>{D={...D,[c]:o};X=null;foi(c);if(c==='prodcusto')fecha()},ruim);
   if(!g){N.ouvirDoc('config/publico',o=>{D={...D,config:{publico:o||{}}};foi('publico')},ruim)}

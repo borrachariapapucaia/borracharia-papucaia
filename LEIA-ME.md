@@ -128,3 +128,9 @@ Se a mudança for de um mês já declarado, avise o contador.
 - O Firebase gratuito tem cota diária de leituras e gravações. Por isso o dono carrega os atendimentos mês a mês.
 - Folha de pagamento é para conferência: eSocial, férias e rescisão ficam com o contador.
 - As tabelas do Simples valem até 2028. Até fevereiro de 2027 seguem as regras de 2026 (Resolução CGSN 200/2026). A do INSS é atualizada em Equipe.
+
+## Avisos no celular
+
+O servidor da Cloudflare envia, às 8h30, um resumo do que está pendente: contas, estoque, fiado, notas, retornos e férias. Cada aparelho recebe no máximo um a cada 3 dias, e só se houver pendência. O servidor guarda tipos e datas, sem nomes nem valores.
+
+O instalador (`1 PUBLICAR`) cria o armazenamento `papucaia-avisos`, a chave de envio e o horário. Depois, cada pessoa liga em **Ajustes** ou **Mais**, em "Avisos neste aparelho". O intervalo é a constante `CADA`, em `servidor/avisos.js`. O endereço é `servidorAvisos`, em `config.js`.

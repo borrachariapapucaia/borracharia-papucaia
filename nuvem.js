@@ -47,3 +47,9 @@ export async function nota(corpo){
   const tk=await auth.currentUser.getIdToken();let r;try{r=await fetch(C.servidorNotas.replace(/\/$/,'')+'/nota',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify(corpo)})}catch{throw{code:'nota',msg:'Sem contato com o emissor agora. A nota continua na fila.'}}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:'nota',msg:j.msg||'O servidor de notas não respondeu.'};return j;
 }
+/* avisos no celular */
+export async function avisos(corpo){
+  const u=C.servidorAvisos.replace(/\/$/,'')+'/avisos';let r;
+  try{r=await fetch(u,corpo?{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await auth.currentUser.getIdToken()},body:JSON.stringify(corpo)}:{})}catch{throw{code:'nota',msg:'Sem contato com o servidor de avisos agora.'}}
+  const j=await r.json().catch(()=>({}));if(!r.ok||(!corpo&&!j.chave))throw{code:'nota',st:r.status,msg:r.status===404||r.ok?'O servidor de avisos ainda não foi atualizado.':j.msg||'O servidor de avisos não respondeu.'};return j;
+}
