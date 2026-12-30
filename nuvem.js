@@ -28,14 +28,34 @@ export async function acesso(u){
 /* grava tudo junto ou nada; sem internet, fica na fila do aparelho */
 export async function grava(ops,recusou){
   const b=F.writeBatch(db);
-  for(const[t,c,id,x]of ops){const r=D(c+'/'+id);
+  for(const[t,c,id,y]of ops){const r=D(c+'/'+id),x=c==='clientes'&&t!=='del'?{...y,mod:F.serverTimestamp()}:y;
     if(t==='set')b.set(r,x);else if(t==='merge')b.set(r,x,{merge:true});else if(t==='del')b.delete(r);
     else if(t==='inc')b.set(r,Object.fromEntries(Object.entries(x).map(([k,n])=>[k,F.increment(n)])),{merge:true})}
   let fila=false;const p=b.commit().catch(e=>{if(fila)recusou(e);else throw e});
   await Promise.race([p,new Promise(f=>setTimeout(()=>{fila=true;f()},navigator.onLine?5000:300))]);
 }
-const mapa=s=>{const o={};s.forEach(d=>o[d.id]=d.data());return o};
-export const ouvir=(c,f,e)=>paradas.push(F.onSnapshot(Col(c),s=>f(mapa(s)),e));
+const dado=d=>{const{mod,...x}=d.data();return x},mapa=s=>{const o={};s.forEach(d=>o[d.id]=dado(d));return o};
+export const ouvir=(c,f,e)=>c==='clientes'?ouvirClientes(f,e):paradas.push(F.onSnapshot(Col(c),s=>f(mapa(s)),e));
+/* clientes: usa os que já estão no aparelho e busca só os mudados desde a última vez (campo mod, posto em toda gravação).
+   Busca todos de novo na primeira vez, se faltar algum no aparelho e uma vez por semana, para pegar o que tiver escapado. */
+const MARCA='clientes-'+C.firebase.projectId,SEMANA=6048e5;
+async function ouvirClientes(f,e){
+  let fim=false,sai=()=>{};paradas.push(()=>{fim=true;sai()});
+  let m=null,base=null;
+  try{m=JSON.parse(localStorage.getItem(MARCA));if(m&&Date.now()-m.em<SEMANA&&Date.now()>=m.em){const s=await F.getDocsFromCache(Col('clientes'));if(s.size>=m.n)base=mapa(s)}}catch{}
+  if(fim)return;
+  let s0=base?m.s:0,n0=base?m.ns:0;const em=base?m.em:Date.now();
+  const guarda=(s,n)=>{s.forEach(d=>{const t=!d.metadata.hasPendingWrites&&d.data().mod;if(t?.seconds>s0||(t?.seconds===s0&&t.nanoseconds>n0)){s0=t.seconds;n0=t.nanoseconds}});try{localStorage.setItem(MARCA,JSON.stringify({s:s0,ns:n0,n,em}))}catch{}};
+  if(!base){let ja=false;sai=F.onSnapshot(Col('clientes'),{includeMetadataChanges:true},s=>{const o=mapa(s);if(!s.metadata.fromCache)guarda(s,s.size);if(!ja||s.docChanges().length){ja=true;f(o)}},e);return}
+  f({...base});
+  sai=F.onSnapshot(F.query(Col('clientes'),F.where('mod','>',new F.Timestamp(s0,n0))),{includeMetadataChanges:true},s=>{
+    const l=s.docChanges();
+    for(const c of l)if(c.type!=='removed')base[c.doc.id]=dado(c.doc);
+      else F.getDoc(c.doc.ref).then(d=>{if(fim)return;if(d.exists())base[d.id]=dado(d);else delete base[d.id];f({...base})}).catch(()=>{});
+    if(!s.metadata.fromCache)guarda(s,Object.keys(base).length);
+    if(l.length)f({...base});
+  },e);
+}
 export const ouvirDoc=(p,f,e)=>paradas.push(F.onSnapshot(D(p),s=>f(s.exists()?s.data():null),e));
 export const ouvirOs=(conds,f,e)=>paradas.push(F.onSnapshot(F.query(Col('os'),...conds.map(c=>F.where(...c))),s=>f(mapa(s)),e));
 export const buscaPlaca=async p=>mapa(await F.getDocs(F.query(Col('os'),F.where('placa','==',p))));
