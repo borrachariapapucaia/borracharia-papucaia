@@ -8,6 +8,11 @@ service cloud.firestore {
     function equipe() { return papel(['dono', 'funcionario']); }
     function todos() { return papel(['dono', 'funcionario', 'contador']); }
     function publico() { return get(/databases/$(db)/documents/config/publico).data; }
+    // cadastro pelo funcionário: ligado, a não ser que o dono desligue em Ajustes
+    function cadastra() { return equipe() && publico().get('cadFunc', true) == true; }
+    function assinou() { return request.resource.data.alt.por == request.auth.uid; }
+    function precoOk() { return request.resource.data.preco is number && request.resource.data.preco >= 0; }
+    function mesmoPreco() { return request.resource.data.preco == resource.data.get('preco', 0); }
     function mudou(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
     function convite() { return get(/databases/$(db)/documents/convites/$(request.auth.token.email.lower())).data; }
 
@@ -30,10 +35,22 @@ service cloud.firestore {
     // o que a equipe usa no balcão
     match /produtos/{id} {
       allow read: if todos();
-      allow create, delete: if dono();
-      allow update: if dono() || (equipe() && mudou(['q']));
+      allow delete: if dono();
+      // o funcionário não mexe em custo nem em dado fiscal, e todo preço mudado fica com o nome de quem mudou
+      allow create: if dono() || (cadastra() && assinou() && precoOk()
+        && request.resource.data.keys().hasOnly(['nome', 'preco', 'min', 'ean', 'ncm', 'cest', 'st', 'q', 'criado', 'alt'])
+        && request.resource.data.q is number && request.resource.data.ncm == '' && request.resource.data.cest == '' && request.resource.data.st == false);
+      allow update: if dono() || (equipe() && mudou(['q']))
+        || (cadastra() && precoOk() && mudou(['nome', 'preco', 'min', 'ean', 'alt']) && (mesmoPreco() || assinou()));
     }
-    match /servicos/{id} { allow read: if todos(); allow write: if dono(); }
+    match /servicos/{id} {
+      allow read: if todos();
+      allow delete: if dono();
+      allow create: if dono() || (cadastra() && assinou() && precoOk() && request.resource.data.ctn == '140101'
+        && request.resource.data.keys().hasOnly(['nome', 'preco', 'retorno', 'gar', 'ctn', 'consumo', 'alt']));
+      allow update: if dono()
+        || (cadastra() && precoOk() && mudou(['nome', 'preco', 'retorno', 'gar', 'consumo', 'alt']) && (mesmoPreco() || assinou()));
+    }
     match /clientes/{id} { allow read: if todos(); allow create, update: if equipe(); allow delete: if dono(); }
     match /contadores/{id} { allow read: if todos(); allow write: if equipe(); }
     match /config/publico { allow read: if todos(); allow write: if dono(); }
