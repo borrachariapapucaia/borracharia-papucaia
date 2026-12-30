@@ -151,6 +151,8 @@ O instalador (`1 PUBLICAR`) cria o armazenamento `papucaia-avisos`, a chave de e
 
 ## Robô de promoções
 
+O funcionário também vê as promoções, com o custo, e toca em **Avisar o dono**. A indicação aparece no Início do dono e sai com **Já vi**. Só o dono muda lojas e buscas. O custo exige as regras com o bloco `prodcusto`; sem elas, ele vê só os preços das lojas.
+
 `robo/robo.mjs` roda no GitHub Actions (`.github/workflows/promocoes.yml`), às 4h17. Ao meio-dia, só repete se o dono mudou alguma coisa. Ele consulta as lojas de `robo/lojas.json` e as incluídas pelo dono, calcula o frete para o CEP quando a loja informa e grava `ofertas.json` no ramo `ofertas`. Não usa o Firebase: o aplicativo lê o arquivo e compara com o custo no próprio aparelho.
 
 - O robô se identifica, respeita o `robots.txt`, espera 1,5 segundo entre os pedidos e para se a loja recusar.

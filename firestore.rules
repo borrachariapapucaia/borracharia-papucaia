@@ -43,6 +43,8 @@ service cloud.firestore {
       allow update: if dono() || (equipe() && mudou(['q']))
         || (cadastra() && precoOk() && mudou(['nome', 'preco', 'min', 'ean', 'alt', 'foto']) && (mesmoPreco() || assinou()));
     }
+    // custo: a equipe lê, para comparar as promoções; só o dono grava
+    match /prodcusto/{id} { allow read: if equipe(); }
     // foto do produto: uma por produto, pequena, separada do cadastro
     match /fotos/{id} {
       allow read: if equipe();
