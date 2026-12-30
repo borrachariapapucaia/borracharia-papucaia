@@ -1,0 +1,10 @@
+# certificado e configuração da loja nunca vão para o GitHub
+*.pem
+*.pfx
+*.p12
+loja.json
+.dev.vars
+.wrangler/
+node_modules/
+cofre.json
+.netlify/

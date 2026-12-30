@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Borracharia Papucaia</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/192.png">
+<link rel="apple-touch-icon" href="icones/192.png">
+<meta name="theme-color" content="#ebe5e5">
+<meta name="description" content="Sistema de gestão de borracharia: atendimento por placa, estoque com baixa automática, caixa, fiado, contas a pagar, folha de pagamento, cadastro de clientes e fornecedores, notas fiscais, imposto do Simples Nacional e relatórios em Excel para o contador. A pessoa registra serviços e vendas e o sistema atualiza o resto. Visual preto, branco e vermelho com desenho de pneu. Também chamado de ERP, PDV ou ordem de serviço.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ebe5e5,#171516);--card:light-dark(#fff,#242122);--ink:light-dark(#171415,#f1ebeb);--soft:light-dark(#5f5759,#b5abad);--line:light-dark(#d3cbcb,#3d3839);--red:light-dark(#c81e17,#ff6a5e);--redbg:#c81e17;--rub:light-dark(#171415,#0b0a0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.1;font-stretch:88%}h2{font-size:24px;font-weight:850}h3{font-size:18px;font-weight:800}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;border:1.5px solid var(--ink);background:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
+.pri{background:var(--redbg);border-color:var(--redbg);color:#fff}.lnk{border:0;padding:8px;text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:9px 12px;font-size:16px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--redbg);flex:none}
+label{display:block;font-weight:650;font-size:14px}label>input,label>select,label>textarea{margin-top:4px;font-weight:400}
+.chk{display:flex;gap:10px;align-items:center;font-size:16px;font-weight:500;padding:8px 0}
+.wrap{max-width:1180px;margin:auto;padding:0 max(16px,3vw)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.soft{color:var(--soft)}.red{color:var(--red);font-weight:700}.sm{font-size:14px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.card{background:var(--card);border-radius:12px;padding:18px}
+.list>div,.list>button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;width:100%;text-align:left;font-weight:400}
+.list>:first-child{border-top:0}.list b{display:block;overflow-wrap:anywhere}.list .num{font-weight:750}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.stk{display:grid;gap:18px}
+main.wrap{padding-block:22px}
+.list .num,.list>div .btn,.list>div button{flex:none}.list>div .row{flex:none}.src{font-size:14px;color:var(--soft)}.src a{color:inherit}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#ebe5e5;color:#171415}
+header .wrap{display:flex;align-items:center;gap:20px;min-height:76px}
+header img{height:58px;display:block}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{color:#171415;text-decoration:none;font-weight:750;padding:11px 13px;border-radius:8px;font-size:15px}
+nav a[aria-current=page]{background:#171415;color:#fff}
+nav .mb{display:none}@media(max-width:1020px){nav .so{display:none}nav .mb{display:block}}
+@media(max-width:820px){nav.mainnav{position:fixed;z-index:5;bottom:0;left:0;right:0;background:#171415;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));justify-content:space-around;gap:0}
+nav.mainnav a{color:#d9d0d1;font-size:13px;padding:13px 6px;flex:1;text-align:center}nav.mainnav a[aria-current=page]{background:var(--redbg);color:#fff}}
+#demo{background:var(--redbg);color:#fff;padding:6px 0}#demo button{border-color:#fff;min-height:40px}
+#off{background:#171415;color:#fff;padding:8px 0;font-size:14px}
+#toast{position:fixed;z-index:20;left:50%;bottom:96px;transform:translateX(-50%);background:#171415;color:#fff;border:1.5px solid #fff;padding:12px 18px;border-radius:10px;font-weight:650;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(560px,94vw);max-height:90dvh}dialog::backdrop{background:#000a}
+dialog form{padding:20px;display:grid;gap:14px}
+dialog footer{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+</style>
+<header><div class="wrap"><img src="logo.png" alt="Borracharia Papucaia">
+<nav class="mainnav" aria-label="Principal" id="nav1"></nav>
+<nav class="cfg" aria-label="Mais opções" id="nav2"></nav></div></header>
+<div id="demo" hidden><div class="wrap row sp"><span id="demot"></span><span class="row"><button type="button" data-act="trocaDemo" id="demob"></button><button type="button" data-act="sairDemo">Sair do exemplo</button></span></div></div>
+<div id="off" hidden><div class="wrap">Sem internet. Pode continuar: tudo é enviado quando a conexão voltar. Notas ficam na fila.</div></div>
+<style>
+.hero{background:var(--rub);color:#f5efef;overflow:hidden;position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding-block:28px;position:relative}
+.hero h1{font-size:20px;font-weight:700}.hero .big{font-size:clamp(42px,9vw,76px);font-weight:900;line-height:1;font-stretch:80%;margin:8px 0 12px}
+.hero dl{display:flex;gap:22px;flex-wrap:wrap;margin:0}.hero dt{font-size:14px;color:#cfc5c6}.hero dd{margin:0;font-size:20px;font-weight:800}
+.tire{position:absolute;left:50%;top:-110px;margin-left:-250px;width:500px;height:500px;opacity:.55}
+.bars{display:flex;align-items:flex-end;gap:5px;height:150px;position:relative}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:13px;color:#e6dddd}
+.bars i{display:block;background:#f5efef;border-radius:3px 3px 0 0;min-height:3px}.bars .hj i{background:#ff5146}
+@media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.tire{top:-150px;left:auto;margin:0;right:-190px;width:440px;height:440px;opacity:.9}.bars{height:110px}.bars div:nth-child(-n+7){display:none}}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:8px}
+.pick button{flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;background:var(--card);border-color:var(--line);padding:11px 12px;min-height:84px;line-height:1.2}
+.pick button span{font-weight:500;font-size:14px;color:var(--soft)}
+.qty{display:flex;align-items:center;gap:4px}.qty button{width:44px;padding:0;font-size:20px}
+.tot{font-size:36px;font-weight:900;font-stretch:80%}
+.seg{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}.seg label{position:relative}.seg input{position:absolute;opacity:0;width:100%;height:100%;margin:0}.seg span{display:block;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;font-size:16px}.seg input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg input:focus-visible+span{outline:3px solid var(--red)}
+.meter{height:20px;background:var(--line);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ink)}.meter i.hi{background:var(--redbg)}
+.plate{border:2px solid var(--ink);border-radius:5px;padding:1px 7px;font-weight:850;font-size:14px;white-space:nowrap;display:inline-block}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}.figs b{display:block;font-size:clamp(20px,5.6vw,26px);font-weight:900;font-stretch:80%;line-height:1.2}
+</style>
+<div id="view"><main class="wrap"><p>Abrindo o sistema…</p></main></div>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function eu() { return get(/databases/$(db)/documents/usuarios/$(request.auth.uid)).data; }
+    function papel(p) { return request.auth != null && exists(/databases/$(db)/documents/usuarios/$(request.auth.uid)) && eu().ativo == true && eu().papel in p; }
+    function dono() { return papel(['dono']); }
+    function gestao() { return papel(['dono', 'contador']); }
+    function equipe() { return papel(['dono', 'funcionario']); }
+    function todos() { return papel(['dono', 'funcionario', 'contador']); }
+    function publico() { return get(/databases/$(db)/documents/config/publico).data; }
+    function mudou(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos); }
+    function convite() { return get(/databases/$(db)/documents/convites/$(request.auth.token.email.lower())).data; }
+
+    // acesso: o convite do dono vira usuário no primeiro login, com e-mail confirmado
+    match /usuarios/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, get: if dono();
+      allow create: if request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.papel == convite().papel && request.resource.data.ativo == true;
+      // o dono não consegue tirar o próprio acesso por engano
+      allow update: if dono() && uid != request.auth.uid;
+      allow delete: if dono() && uid != request.auth.uid;
+    }
+    match /convites/{email} {
+      allow get: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() == email;
+      allow read, write: if dono();
+    }
+
+    // o que a equipe usa no balcão
+    match /produtos/{id} {
+      allow read: if todos();
+      allow create, delete: if dono();
+      allow update: if dono() || (equipe() && mudou(['q']));
+    }
+    match /servicos/{id} { allow read: if todos(); allow write: if dono(); }
+    match /clientes/{id} { allow read: if todos(); allow create, update: if equipe(); allow delete: if dono(); }
+    match /contadores/{id} { allow read: if todos(); allow write: if equipe(); }
+    match /config/publico { allow read: if todos(); allow write: if dono(); }
+
+    match /os/{id} {
+      allow read: if gestao() || (equipe() && (resource.data.por == request.auth.uid || resource.data.status == 'aberta'));
+      // consulta de atendimento que ainda não existe
+      allow get: if equipe() && resource == null;
+      allow delete: if dono();
+      allow create: if dono() || (equipe() && request.resource.data.por == request.auth.uid && vendaOk());
+      allow update: if dono()
+        || (equipe() && resource.data.status == 'aberta' && request.resource.data.por == request.auth.uid && vendaOk())
+        || (equipe() && resource.data.por == request.auth.uid && mudou(['notas']));
+      function vendaOk() {
+        return request.resource.data.status in ['aberta', 'concluida', 'cancelada']
+          && request.resource.data.desconto <= request.resource.data.bruto * publico().get('descMax', 0) / 100
+          && (request.resource.data.deve == false || publico().get('fiadoFunc', false) == true);
+      }
+    }
+
+    // notas fiscais: o XML assinado nunca é apagado, e nota autorizada só muda pelo dono (cancelamento)
+    match /fiscal/{ref} {
+      allow read: if todos();
+      allow create: if equipe() && request.resource.data.por == request.auth.uid && request.resource.data.st == 'enviada';
+      allow update: if request.resource.data.os == resource.data.os && request.resource.data.t == resource.data.t
+        && (dono() ? (resource.data.st != 'cancelado' && (resource.data.st != 'autorizado' || request.resource.data.st == 'cancelado'))
+                   : (equipe() && !(resource.data.st in ['autorizado', 'cancelado'])));
+      allow delete: if false;
+    }
+    // contagem das notas: só anda de um em um
+    match /numeros/{serie} {
+      allow read: if todos();
+      allow create: if equipe() && request.resource.data == {'n': 1};
+      allow update: if equipe() && request.resource.data == {'n': resource.data.n + 1};
+      allow delete: if false;
+    }
+
+    // dinheiro, custos, compras, folha e configurações: só dono grava, contador lê
+    match /{col}/{id} {
+      allow read: if col in ['compras','contas','ajustes','movs','config','fornecedores','funcionarios','folhas','prodcusto','custos','meses','descartes','devs'] && gestao();
+      allow write: if col in ['compras','contas','ajustes','movs','config','fornecedores','funcionarios','folhas','prodcusto','custos','meses','descartes','devs'] && dono();
+    }
+  }
+}

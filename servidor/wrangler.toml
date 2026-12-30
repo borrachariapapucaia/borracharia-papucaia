@@ -1,0 +1,15 @@
+name = "papucaia-notas"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+PROJETO = "borracharia-papucaia"
+AMBIENTE = "homologacao"
+ORIGEM = "https://borrachariapapucaia.github.io"
+
+# O código aparece ao enviar o certificado A1: npx wrangler mtls-certificate upload --cert cert.pem --key chave.pem --name papucaia
+[[mtls_certificates]]
+binding = "MTLS"
+certificate_id = "COLE_AQUI"
+
+# Segredos, nunca neste arquivo: npx wrangler secret put CHAVE  e  npx wrangler secret put CERTIFICADO
