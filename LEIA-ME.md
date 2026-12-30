@@ -129,6 +129,12 @@ Se a mudança for de um mês já declarado, avise o contador.
 - Folha de pagamento é para conferência: eSocial, férias e rescisão ficam com o contador.
 - As tabelas do Simples valem até 2028. Até fevereiro de 2027 seguem as regras de 2026 (Resolução CGSN 200/2026). A do INSS é atualizada em Equipe.
 
+## Código de barras e fotos
+
+O botão **Ler código** aparece em Atender e em Estoque, e **Ler com a câmera** no cadastro do produto. No Android usa o leitor do próprio navegador; nos outros aparelhos, o da pasta `leitor`, baixado no primeiro uso.
+
+A foto é opcional, reduzida para até uns 30 KB e guardada em `fotos` no Firestore. Só carrega ao abrir o produto. Exige as regras com o bloco `fotos` publicadas no Firebase. A cópia de segurança inclui as fotos.
+
 ## Avisos no celular
 
 O servidor da Cloudflare envia, às 8h30, um resumo do que está pendente: contas, estoque, fiado, notas, retornos e férias. Cada aparelho recebe no máximo um a cada 3 dias, e só se houver pendência. O servidor guarda tipos e datas, sem nomes nem valores.

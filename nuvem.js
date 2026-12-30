@@ -60,6 +60,8 @@ export const ouvirDoc=(p,f,e)=>paradas.push(F.onSnapshot(D(p),s=>f(s.exists()?s.
 export const ouvirOs=(conds,f,e)=>paradas.push(F.onSnapshot(F.query(Col('os'),...conds.map(c=>F.where(...c))),s=>f(mapa(s)),e));
 export const buscaPlaca=async p=>mapa(await F.getDocs(F.query(Col('os'),F.where('placa','==',p))));
 export const tudo=async cs=>{const r={};for(const c of cs)r[c]=mapa(await F.getDocs(Col(c)));return r};
+/* foto do produto: usa a guardada no aparelho se for a mesma versão, sem gastar leitura */
+export async function foto(id,em){const r=D('fotos/'+id);try{const d=await F.getDocFromCache(r);if(d.exists()&&d.data().em===em)return d.data()}catch{}const d=await F.getDoc(r);return d.exists()?d.data():null}
 export const doc=async p=>{const d=await F.getDoc(D(p));return d.exists()?d.data():null};
 /* notas com o XML, só quando alguém pede: não ficam baixando o tempo todo */
 export const fiscal=async(a,z)=>Object.values(mapa(await F.getDocs(F.query(Col('fiscal'),F.where('dia','>=',a),F.where('dia','<=',z)))));

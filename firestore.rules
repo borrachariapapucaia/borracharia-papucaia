@@ -38,10 +38,19 @@ service cloud.firestore {
       allow delete: if dono();
       // o funcionário não mexe em custo nem em dado fiscal, e todo preço mudado fica com o nome de quem mudou
       allow create: if dono() || (cadastra() && assinou() && precoOk()
-        && request.resource.data.keys().hasOnly(['nome', 'preco', 'min', 'ean', 'ncm', 'cest', 'st', 'q', 'criado', 'alt'])
+        && request.resource.data.keys().hasOnly(['nome', 'preco', 'min', 'ean', 'ncm', 'cest', 'st', 'q', 'criado', 'alt', 'foto'])
         && request.resource.data.q is number && request.resource.data.ncm == '' && request.resource.data.cest == '' && request.resource.data.st == false);
       allow update: if dono() || (equipe() && mudou(['q']))
-        || (cadastra() && precoOk() && mudou(['nome', 'preco', 'min', 'ean', 'alt']) && (mesmoPreco() || assinou()));
+        || (cadastra() && precoOk() && mudou(['nome', 'preco', 'min', 'ean', 'alt', 'foto']) && (mesmoPreco() || assinou()));
+    }
+    // foto do produto: uma por produto, pequena, separada do cadastro
+    match /fotos/{id} {
+      allow read: if equipe();
+      allow delete: if dono();
+      allow create, update: if (dono() || (cadastra() && request.resource.data.por == request.auth.uid))
+        && request.resource.data.keys().hasOnly(['img', 'em', 'por']) && request.resource.data.em is number
+        && request.resource.data.img is string && request.resource.data.img.size() <= 60000
+        && request.resource.data.img.matches('data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]+');
     }
     match /servicos/{id} {
       allow read: if todos();
